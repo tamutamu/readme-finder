@@ -18,7 +18,8 @@ func Run(args []string, stdin io.Reader, stdout io.Writer, stderr io.Writer) int
 	fs := flag.NewFlagSet("readme-finder", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 
-	setup := fs.Bool("setup", false, "print shell setup")
+	setup := fs.Bool("setup", false, "print bash/zsh shell setup")
+	setupPwsh := fs.Bool("setup-pwsh", false, "print PowerShell setup")
 	printOnly := fs.Bool("print", false, "print cd command only")
 
 	if err := fs.Parse(args); err != nil {
@@ -30,6 +31,11 @@ func Run(args []string, stdin io.Reader, stdout io.Writer, stderr io.Writer) int
 
 	if *setup {
 		writeSetup(stdout)
+		return 0
+	}
+
+	if *setupPwsh {
+		writePwshSetup(stdout)
 		return 0
 	}
 
@@ -72,6 +78,16 @@ rfd() {
   if [[ -n "$output" ]]; then
     eval "$output"
   fi
+}
+`)
+}
+
+func writePwshSetup(stdout io.Writer) {
+	fmt.Fprint(stdout, `function rfd {
+    $output = readme-finder --print
+    if ($output) {
+        Invoke-Expression $output
+    }
 }
 `)
 }
