@@ -61,7 +61,7 @@
 ## 動作要件
 
 - **Go 1.24 以降**（ソースからビルドする場合のみ）
-- `cd` 連携には **POSIX シェル**（`bash` または `zsh`）が必要です。バイナリ自体はどの環境でも動作しますが、シェルフックは `/dev/tty` とシェルの `eval` を利用します。
+- `cd` 連携には **POSIX シェル**（`bash` または `zsh`）または **PowerShell 5.1 以降** が必要です。バイナリ自体はどの環境でも動作しますが、シェルフックは親プロセスのディレクトリを変更するためにシェルの評価機能を利用します。
 
 ## インストール
 
@@ -90,7 +90,11 @@ go install github.com/tamutamu/readme-finder-go/cmd/readme-finder@latest
 
 ## シェル連携
 
-`readme-finder` は、それ単体では親シェルのディレクトリを変更できません（これはどのプロセスでも同じです）。代わりに `cd` コマンドを出力し、小さなシェル関数がそれを評価します。お使いのシェル設定ファイル（`~/.zshrc` や `~/.bashrc`）に次の 1 行を追記してください。
+`readme-finder` は、それ単体では親シェルのディレクトリを変更できません（これはどのプロセスでも同じです）。代わりに `cd` コマンドを出力し、小さなシェル関数がそれを評価します。
+
+### bash / zsh
+
+お使いのシェル設定ファイル（`~/.zshrc` や `~/.bashrc`）に次の 1 行を追記してください。
 
 ```bash
 eval "$(readme-finder --setup)"
@@ -108,6 +112,33 @@ rfd() {
 ```
 
 シェルを再読み込み（または新しいターミナルを起動）すれば準備完了です。
+
+### PowerShell
+
+`--setup-pwsh` フラグで PowerShell 用の関数を生成できます。PowerShell プロファイル（`$PROFILE`）に次の 1 行を追記してください。
+
+```powershell
+Invoke-Expression (readme-finder --setup-pwsh)
+```
+
+これにより `rfd` 関数が定義されます。
+
+```powershell
+function rfd {
+    $output = readme-finder --print
+    if ($output) {
+        Invoke-Expression $output
+    }
+}
+```
+
+`notepad $PROFILE` または `code $PROFILE` でプロファイルを開いて上記の行を追記し、再読み込みします。
+
+```powershell
+. $PROFILE
+```
+
+> **補足:** PowerShell のコマンド置換（`$( )`）は標準入力とターミナルの接続を切断しないため、`/dev/tty` へのリダイレクトは不要です。
 
 ## 使い方
 
@@ -133,7 +164,8 @@ rfd() {
 
 | フラグ | 説明 |
 | --- | --- |
-| `--setup` | `rfd` シェル関数を出力します（`eval` と組み合わせて使用）。 |
+| `--setup` | bash/zsh 用の `rfd` 関数を出力します（`eval` と組み合わせて使用）。 |
+| `--setup-pwsh` | PowerShell 用の `rfd` 関数を出力します（`Invoke-Expression` と組み合わせて使用）。 |
 | `--print` | ピッカーを起動し、`cd` コマンドのみを出力します（`rfd` が内部的に使用）。 |
 
 フラグなしで実行すると、ピッカーを起動し、改行付きで `cd` コマンドを出力します。

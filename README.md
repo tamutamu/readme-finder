@@ -61,7 +61,7 @@ In a monorepo or a directory full of projects, the fastest way to remember "what
 ## Requirements
 
 - **Go 1.24 or later** (only to build from source)
-- A **POSIX shell** (`bash` or `zsh`) for the `cd` integration. The binary itself runs anywhere; the shell hook relies on `/dev/tty` and shell `eval`.
+- A **POSIX shell** (`bash` or `zsh`) **or PowerShell 5.1+** for the `cd` integration. The binary itself runs anywhere; the shell hook relies on shell evaluation to change the parent process's directory.
 
 ## Installation
 
@@ -90,7 +90,11 @@ Make sure your `GOBIN` (usually `$(go env GOPATH)/bin`) is on your `PATH`.
 
 ## Shell Integration
 
-`readme-finder` cannot change the parent shell's directory by itself — no process can. Instead it prints a `cd` command that a small shell function evaluates. Add this line to your shell config (`~/.zshrc` or `~/.bashrc`):
+`readme-finder` cannot change the parent shell's directory by itself — no process can. Instead it prints a `cd` command that a small shell function evaluates.
+
+### bash / zsh
+
+Add this line to your shell config (`~/.zshrc` or `~/.bashrc`):
 
 ```bash
 eval "$(readme-finder --setup)"
@@ -108,6 +112,33 @@ rfd() {
 ```
 
 Reload your shell (or open a new terminal) and you're ready.
+
+### PowerShell
+
+Use `--setup-pwsh` to generate the PowerShell function. Add this line to your PowerShell profile (`$PROFILE`):
+
+```powershell
+Invoke-Expression (readme-finder --setup-pwsh)
+```
+
+This defines an `rfd` function:
+
+```powershell
+function rfd {
+    $output = readme-finder --print
+    if ($output) {
+        Invoke-Expression $output
+    }
+}
+```
+
+Open your profile with `notepad $PROFILE` or `code $PROFILE`, add the line above, then reload:
+
+```powershell
+. $PROFILE
+```
+
+> **Note:** PowerShell command substitution (`$( )`) does not disconnect stdin from the terminal, so no `/dev/tty` redirect is needed.
 
 ## Usage
 
@@ -133,7 +164,8 @@ Reload your shell (or open a new terminal) and you're ready.
 
 | Flag | Description |
 | --- | --- |
-| `--setup` | Print the `rfd` shell function (for use with `eval`). |
+| `--setup` | Print the `rfd` function for bash/zsh (for use with `eval`). |
+| `--setup-pwsh` | Print the `rfd` function for PowerShell (for use with `Invoke-Expression`). |
 | `--print` | Run the picker and print only the `cd` command (used internally by `rfd`). |
 
 Running the binary with no flags launches the picker and prints a `cd` command followed by a newline.
